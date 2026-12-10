@@ -2731,6 +2731,18 @@
     "needsReview": true
   },
   {
+    "name": "CodeTrendy",
+    "url": "https://codetrendy.com",
+    "submitUrl": "https://codetrendy.com/submit",
+    "type": "directory",
+    "language": "en",
+    "priority": 45,
+    "format": "plain",
+    "topics": ["startup", "saas", "developer-tools", "indie"],
+    "rules": "Free listing needs a CodeTrendy badge on your site and waits 30+ days for review; paid plans from $21 are reviewed sooner. Free listings link nofollow, paid ones followed.",
+    "needsReview": true
+  },
+  {
     "name": "Fly.io Community",
     "url": "https://community.fly.io",
     "submitUrl": "https://community.fly.io/new-topic?category=show-tell",
