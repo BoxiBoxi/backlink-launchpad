@@ -1,7 +1,7 @@
 {
   "name": "backlink-launchpad",
   "productName": "Backlink Launchpad",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "license": "MIT",
   "description": "Backlink Launchpad by Wriai: plan, write and track launch posts and backlinks on 500+ directories and communities (human-in-the-loop).",
   "private": true,
@@ -14,13 +14,13 @@
     "dev": "electron-vite dev",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "build:app": "electron-vite build",
-    "build": "electron-vite build && electron-builder --win --x64 --publish never",
-    "build:dir": "electron-vite build && electron-builder --win --x64 --dir --publish never",
+    "build": "electron-vite build && node scripts/builder.mjs --win --x64 --publish never",
+    "build:dir": "electron-vite build && node scripts/builder.mjs --win --x64 --dir --publish never",
     "postinstall": "electron-builder install-app-deps",
-    "test": "esbuild scripts/test-postDetect.ts --bundle --platform=node --outfile=out/test/postDetect.cjs --log-level=warning && node out/test/postDetect.cjs && esbuild scripts/test-catalog.ts --bundle --platform=node --alias:@shared=./src/shared --outfile=out/test/catalog.cjs --log-level=warning && node out/test/catalog.cjs",
-    "build:win": "electron-vite build && electron-builder --win --x64 --publish never",
-    "build:mac": "electron-vite build && electron-builder --mac --publish never",
-    "build:linux": "electron-vite build && electron-builder --linux --publish never"
+    "test": "esbuild scripts/test-postDetect.ts --bundle --platform=node --outfile=out/test/postDetect.cjs --log-level=warning && node out/test/postDetect.cjs && esbuild scripts/test-catalog.ts --bundle --platform=node --alias:@shared=./src/shared --outfile=out/test/catalog.cjs --log-level=warning && node out/test/catalog.cjs && node scripts/test-pro.mjs",
+    "build:win": "electron-vite build && node scripts/builder.mjs --win --x64 --publish never",
+    "build:mac": "electron-vite build && node scripts/builder.mjs --mac --publish never",
+    "build:linux": "electron-vite build && node scripts/builder.mjs --linux --publish never"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -32,6 +32,7 @@
     ]
   },
   "devDependencies": {
+    "@mozilla/readability": "^0.6.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tiptap/pm": "^3.35.0",
     "@tiptap/react": "^3.35.0",
@@ -40,17 +41,20 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/turndown": "^5.0.6",
     "@vitejs/plugin-react": "^6.3.0",
     "dompurify": "^3.5.0",
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "esbuild": "^0.28.2",
+    "linkedom": "^0.18.15",
     "lucide-react": "^1.78.0",
     "marked": "^18.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",
+    "turndown": "^7.2.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"
   },

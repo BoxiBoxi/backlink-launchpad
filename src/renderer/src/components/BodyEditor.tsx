@@ -27,6 +27,7 @@ import {
   Wand2
 } from 'lucide-react'
 import type { ContentFormat } from '@shared/types'
+import { t } from '../i18n'
 
 type Mode = 'visual' | 'source' | 'write' | 'preview'
 
@@ -86,18 +87,18 @@ function Toolbar({ editor }: { editor: Editor }) {
   const i = 'size-4'
   return (
     <div className="flex flex-wrap items-center gap-0.5 border-b border-gray-100 px-2 py-1.5">
-      <ToolButton title="Bold" active={s.bold} onClick={() => chain().toggleBold().run()}><Bold className={i} /></ToolButton>
-      <ToolButton title="Italic" active={s.italic} onClick={() => chain().toggleItalic().run()}><Italic className={i} /></ToolButton>
-      <ToolButton title="Underline" active={s.underline} onClick={() => chain().toggleUnderline().run()}><Underline className={i} /></ToolButton>
+      <ToolButton title={t('Bold')} active={s.bold} onClick={() => chain().toggleBold().run()}><Bold className={i} /></ToolButton>
+      <ToolButton title={t('Italic')} active={s.italic} onClick={() => chain().toggleItalic().run()}><Italic className={i} /></ToolButton>
+      <ToolButton title={t('Underline')} active={s.underline} onClick={() => chain().toggleUnderline().run()}><Underline className={i} /></ToolButton>
       <span className="mx-1 h-5 w-px bg-gray-200" />
-      <ToolButton title="Heading 2" active={s.h2} onClick={() => chain().toggleHeading({ level: 2 }).run()}><Heading2 className={i} /></ToolButton>
-      <ToolButton title="Heading 3" active={s.h3} onClick={() => chain().toggleHeading({ level: 3 }).run()}><Heading3 className={i} /></ToolButton>
-      <ToolButton title="Bullet list" active={s.ul} onClick={() => chain().toggleBulletList().run()}><List className={i} /></ToolButton>
-      <ToolButton title="Numbered list" active={s.ol} onClick={() => chain().toggleOrderedList().run()}><ListOrdered className={i} /></ToolButton>
-      <ToolButton title="Quote" active={s.quote} onClick={() => chain().toggleBlockquote().run()}><Quote className={i} /></ToolButton>
+      <ToolButton title={t('Heading 2')} active={s.h2} onClick={() => chain().toggleHeading({ level: 2 }).run()}><Heading2 className={i} /></ToolButton>
+      <ToolButton title={t('Heading 3')} active={s.h3} onClick={() => chain().toggleHeading({ level: 3 }).run()}><Heading3 className={i} /></ToolButton>
+      <ToolButton title={t('Bullet list')} active={s.ul} onClick={() => chain().toggleBulletList().run()}><List className={i} /></ToolButton>
+      <ToolButton title={t('Numbered list')} active={s.ol} onClick={() => chain().toggleOrderedList().run()}><ListOrdered className={i} /></ToolButton>
+      <ToolButton title={t('Quote')} active={s.quote} onClick={() => chain().toggleBlockquote().run()}><Quote className={i} /></ToolButton>
       <span className="mx-1 h-5 w-px bg-gray-200" />
       <ToolButton
-        title="Link"
+        title={t('Link')}
         active={s.link || linkOpen}
         onClick={() => {
           setHref(s.linkHref || 'https://')
@@ -106,7 +107,7 @@ function Toolbar({ editor }: { editor: Editor }) {
       >
         <Link2 className={i} />
       </ToolButton>
-      {s.link && <ToolButton title="Remove link" onClick={() => chain().extendMarkRange('link').unsetLink().run()}><Unlink className={i} /></ToolButton>}
+      {s.link && <ToolButton title={t('Remove link')} onClick={() => chain().extendMarkRange('link').unsetLink().run()}><Unlink className={i} /></ToolButton>}
       {linkOpen && (
         <div className="flex items-center gap-1">
           <input
@@ -125,7 +126,7 @@ function Toolbar({ editor }: { editor: Editor }) {
             placeholder="https://"
           />
           <ToolButton
-            title="Apply link"
+            title={t('Apply link')}
             onClick={() => {
               chain().extendMarkRange('link').setLink({ href }).run()
               setLinkOpen(false)
@@ -136,8 +137,8 @@ function Toolbar({ editor }: { editor: Editor }) {
         </div>
       )}
       <span className="ml-auto" />
-      <ToolButton title="Undo" onClick={() => chain().undo().run()}><Undo2 className={i} /></ToolButton>
-      <ToolButton title="Redo" onClick={() => chain().redo().run()}><Redo2 className={i} /></ToolButton>
+      <ToolButton title={t('Undo')} onClick={() => chain().undo().run()}><Undo2 className={i} /></ToolButton>
+      <ToolButton title={t('Redo')} onClick={() => chain().redo().run()}><Redo2 className={i} /></ToolButton>
     </div>
   )
 }
@@ -164,13 +165,13 @@ export default function BodyEditor({ format, value, onChange }: { format: Conten
   const tabs: { id: Mode; label: string; icon: typeof Eye }[] =
     format === 'html'
       ? [
-          { id: 'visual', label: 'Visual', icon: Wand2 },
-          { id: 'source', label: 'HTML source', icon: Code2 },
-          { id: 'preview', label: 'Preview', icon: Eye }
+          { id: 'visual', label: t('Visual'), icon: Wand2 },
+          { id: 'source', label: t('HTML source'), icon: Code2 },
+          { id: 'preview', label: t('Preview'), icon: Eye }
         ]
       : [
-          { id: 'write', label: format === 'markdown' ? 'Markdown' : 'Text', icon: Pencil },
-          { id: 'preview', label: 'Preview', icon: Eye }
+          { id: 'write', label: format === 'markdown' ? 'Markdown' : t('Text'), icon: Pencil },
+          { id: 'preview', label: t('Preview'), icon: Eye }
         ]
   const [mode, setMode] = useState<Mode>(tabs[0].id)
   const chars = format === 'html' ? textLength(value) : value.length
@@ -178,21 +179,21 @@ export default function BodyEditor({ format, value, onChange }: { format: Conten
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200">
       <div className="flex items-center gap-1 border-b border-gray-100 bg-gray-50/70 px-2 py-1.5">
-        {tabs.map((t) => (
+        {tabs.map((tab) => (
           <button
-            key={t.id}
+            key={tab.id}
             type="button"
-            onClick={() => setMode(t.id)}
+            onClick={() => setMode(tab.id)}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
-              mode === t.id ? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-200' : 'text-gray-500 hover:text-gray-800'
+              mode === tab.id ? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-200' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            <t.icon className="size-3.5" />
-            {t.label}
+            <tab.icon className="size-3.5" />
+            {tab.label}
           </button>
         ))}
         <span className="ml-auto pr-2 text-xs text-gray-400">
-          {format.toUpperCase()} · {chars.toLocaleString()} chars
+          {format.toUpperCase()} · {t('{n} chars', { n: chars.toLocaleString() })}
         </span>
       </div>
       {mode === 'visual' && <VisualEditor value={value} onChange={onChange} />}

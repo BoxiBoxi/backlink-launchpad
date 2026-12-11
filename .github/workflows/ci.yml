@@ -20,3 +20,23 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+
+  # Pro repository only: every change outside src/pro belongs in the public repository first (then pulled here),
+  # so the two never drift apart. Does nothing in the Community repository.
+  pro-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Only src/pro differs from the public repository
+        run: |
+          if [ ! -d src/pro ]; then echo "Community edition: nothing to check"; exit 0; fi
+          git fetch --no-tags https://github.com/BoxiBoxi/backlink-launchpad.git main
+          # Changes made on the Pro side since the last pull from the public repository (a newer public main is fine).
+          outside=$(git diff --name-only "$(git merge-base FETCH_HEAD HEAD)" HEAD -- . ':(exclude)src/pro/**')
+          if [ -n "$outside" ]; then
+            echo "These files differ from the public repository. Make the change there, then pull it here:"
+            echo "$outside"
+            exit 1
+          fi

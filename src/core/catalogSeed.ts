@@ -6,10 +6,10 @@ import sites from '../../catalog/sites.json'
 
 /** Shape of one entry in catalog/sites.json. */
 export type SeedSite = Pick<SiteInput, 'name' | 'url' | 'submitUrl' | 'type' | 'language' | 'topics' | 'format' | 'rules'> &
-  Partial<Pick<SiteInput, 'needsReview' | 'maxLength' | 'notes' | 'priority'>>
+  Partial<Pick<SiteInput, 'needsReview' | 'maxLength' | 'notes' | 'priority' | 'publisher'>>
 
 /** Bump when catalog/sites.json gains sites: existing databases get the missing ones (matched by seedKey). */
-export const CATALOG_VERSION = 5
+export const CATALOG_VERSION = 16
 
 export const seedHost = (url: string) => {
   try {
@@ -34,6 +34,7 @@ export const CATALOG_SEED: SiteInput[] = (sites as SeedSite[])
     needsReview: false,
     maxLength: null,
     notes: '',
+    publisher: '',
     ...s,
     priority: s.priority ?? 50,
     dr: null,

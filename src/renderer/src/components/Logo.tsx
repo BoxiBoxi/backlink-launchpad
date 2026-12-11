@@ -1,3 +1,4 @@
+import { pro } from '../pro'
 // Backlink Launchpad mark: two chain links launching up-right, Wriai green accent. Source: resources/logo.svg
 export function LogoMark({ className = 'size-8' }: { className?: string }) {
   return (
@@ -13,5 +14,5 @@ export function LogoMark({ className = 'size-8' }: { className?: string }) {
   )
 }
 
-export const APP_NAME = 'Backlink Launchpad'
+export const APP_NAME = pro ? 'Backlink Launchpad Pro' : 'Backlink Launchpad'
 export const APP_BY = 'by Wriai'

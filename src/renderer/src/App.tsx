@@ -1,26 +1,46 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, Compass, FolderKanban, LayoutDashboard, Link2, Send, Settings as SettingsIcon } from 'lucide-react'
+import { BookOpen, Compass, FolderKanban, LayoutDashboard, Link2, Rocket, Settings as SettingsIcon, Zap } from 'lucide-react'
 import { invoke, requestRefresh, ToastProvider, useQuery, useToast } from './lib'
 import { Dropdown } from './components/ui'
+import { t, useUiLanguage } from './i18n'
 import SetupGuide from './components/SetupGuide'
 import UpdateNotice, { useUpdateStatus } from './components/UpdateNotice'
 import { APP_BY, APP_NAME, LogoMark } from './components/Logo'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
 import Catalog from './pages/Catalog'
-import Queue from './pages/Queue'
+import Launch from './pages/Launch'
+import { pro, type NavSection } from './pro'
 import Links from './pages/Links'
 import SettingsPage from './pages/Settings'
 
-export type Page = 'dashboard' | 'projects' | 'catalog' | 'queue' | 'links' | 'settings'
+export type Page = 'dashboard' | 'projects' | 'catalog' | 'queue' | 'articles' | 'autopost' | 'channels' | 'links' | 'settings'
 
-const NAV: { id: Page; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'projects', label: 'Projects', icon: FolderKanban },
-  { id: 'catalog', label: 'Site catalog', icon: BookOpen },
-  { id: 'queue', label: 'Publish', icon: Send },
-  { id: 'links', label: 'Link monitor', icon: Link2 },
-  { id: 'settings', label: 'Settings', icon: SettingsIcon }
+// Two flows: launch a product on directories and launchpads (semi-auto, extension), and, in Pro, post articles for
+// backlinks (auto, API). The Pro group comes from src/pro and sits above Launch.
+const NAV: NavSection[] = [
+  {
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      // Both flows post for a project (its links, anchors and language).
+      { id: 'projects', label: 'Projects', icon: FolderKanban }
+    ]
+  },
+  ...(pro ? [pro.nav] : []),
+  {
+    group: 'Launch',
+    note: 'semi-auto',
+    items: [
+      { id: 'queue', label: 'Launch', icon: Rocket },
+      { id: 'catalog', label: 'Launch sites', icon: BookOpen }
+    ]
+  },
+  {
+    items: [
+      { id: 'links', label: 'Link monitor', icon: Link2 },
+      { id: 'settings', label: 'Settings', icon: SettingsIcon }
+    ]
+  }
 ]
 
 export interface PageProps {
@@ -35,6 +55,7 @@ export interface PageProps {
 }
 
 function Shell() {
+  useUiLanguage()
   const [page, setPage] = useState<Page>('dashboard')
   const [projectId, setProjectId] = useState<number | null>(null)
   const projects = useQuery('projects:list')
@@ -87,6 +108,7 @@ ${e.url}`, {
   }
 
   const appVersion = useUpdateStatus()?.current
+  const ProPage = pro?.pages[page === 'articles' ? 'autopost' : page]
 
   return (
     <div className="flex h-full">
@@ -109,7 +131,7 @@ ${e.url}`, {
           </div>
         </div>
         <div className="px-3 pb-3">
-          <div className="mb-1.5 px-2 text-[11px] font-medium uppercase tracking-wide text-gray-400">Active project</div>
+          <div className="mb-1.5 px-2 text-[11px] font-medium uppercase tracking-wide text-gray-400">{t('Active project')}</div>
           <Dropdown
             value={projectId}
             placeholder="No project yet"
@@ -117,25 +139,42 @@ ${e.url}`, {
             onChange={setProjectId}
           />
         </div>
-        <nav className="flex flex-1 flex-col gap-0.5 px-3">
-          {NAV.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => setPage(n.id)}
-              className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
-                page === n.id ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-              }`}
-            >
-              <n.icon className="size-4" />
-              {n.label}
-            </button>
+        <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3">
+          {NAV.map((sec, i) => (
+            <div key={i} className={`flex flex-col gap-0.5 ${i ? (sec.group ? 'mt-3' : 'mt-3 border-t border-gray-100 pt-3') : ''}`}>
+              {sec.group && (
+                <div className="flex items-center justify-between px-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                  {t(sec.group)}
+                  {sec.note === 'auto' ? (
+                    <span className="inline-flex items-center gap-0.5 rounded-md bg-violet-100 px-1.5 py-0.5 font-semibold normal-case tracking-normal text-violet-700">
+                      <Zap className="size-3" />
+                      {t('auto')}
+                    </span>
+                  ) : (
+                    <span className="rounded-md bg-gray-100 px-1.5 py-0.5 normal-case tracking-normal text-gray-500">{t(sec.note ?? '')}</span>
+                  )}
+                </div>
+              )}
+              {sec.items.map((n) => (
+                <button
+                  key={n.id}
+                  onClick={() => setPage(n.id)}
+                  className={`flex items-center gap-2.5 rounded-lg py-2 pr-3 text-sm transition ${sec.group ? 'pl-6' : 'pl-3'} ${
+                    page === n.id ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                  }`}
+                >
+                  <n.icon className="size-4" />
+                  {t(n.label)}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
         <UpdateNotice />
         <div className="px-3 pb-4">
           <button onClick={() => setGuideOpen(true)} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-gray-500 hover:bg-gray-100 hover:text-gray-900">
             <Compass className="size-4" />
-            Setup guide
+            {t('Setup guide')}
           </button>
         </div>
       </aside>
@@ -152,8 +191,9 @@ ${e.url}`, {
         <div className="px-8 py-8">
           {page === 'dashboard' && <Dashboard {...props} />}
           {page === 'projects' && <Projects {...props} />}
-          {page === 'catalog' && <Catalog {...props} />}
-          {page === 'queue' && <Queue {...props} />}
+          {page === 'catalog' && <Catalog key="launch" {...props} />}
+          {page === 'queue' && <Launch {...props} />}
+          {ProPage && <ProPage key={page} {...props} />}
           {page === 'links' && <Links {...props} />}
           {page === 'settings' && <SettingsPage {...props} />}
         </div>

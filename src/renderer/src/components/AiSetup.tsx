@@ -5,6 +5,7 @@ import { Check, ExternalLink, KeyRound, Sparkles, Wrench } from 'lucide-react'
 import type { AiProvider, Settings } from '@shared/types'
 import { invoke, useAction, useToast } from '../lib'
 import { Badge, Button, Field, Input } from './ui'
+import { t } from '../i18n'
 
 export const WRIAI_KEY_URL = 'https://wriai.com/dashboard/api-docs'
 export const WRIAI_SIGNUP_URL = 'https://wriai.com/register'
@@ -72,17 +73,17 @@ export default function AiSetup({ settings, onSaved, compact }: { settings: Sett
   return (
     <div className="grid gap-4">
       <div className={`grid gap-3 ${compact ? '' : 'sm:grid-cols-2'}`}>
-        <ProviderCard active={provider === 'wriai'} onClick={() => setProvider('wriai')} icon={<Sparkles className="size-4" />} title="Wriai API" badge="Recommended">
-          No setup: paste the API key from your Wriai account. Generation is billed in Wriai credits by the number of characters written.
+        <ProviderCard active={provider === 'wriai'} onClick={() => setProvider('wriai')} icon={<Sparkles className="size-4" />} title="Wriai API" badge={t('Recommended')}>
+          {t('No setup: paste the API key from your Wriai account. Generation is billed in Wriai credits by the number of characters written.')}
         </ProviderCard>
-        <ProviderCard active={provider === 'custom'} onClick={() => setProvider('custom')} icon={<Wrench className="size-4" />} title="OpenAI-compatible">
-          Bring your own endpoint and key (OpenAI, OpenRouter, a gateway, a local model). Billed by that provider.
+        <ProviderCard active={provider === 'custom'} onClick={() => setProvider('custom')} icon={<Wrench className="size-4" />} title={t('OpenAI-compatible')}>
+          {t('Bring your own endpoint and key (OpenAI, OpenRouter, a gateway, a local model). Billed by that provider.')}
         </ProviderCard>
       </div>
 
       {provider === 'wriai' ? (
         <div className="grid gap-3">
-          <Field label={`Wriai API key${settings.wriaiKeySet ? ' (saved, leave empty to keep it)' : ''}`}>
+          <Field label={settings.wriaiKeySet ? t('Wriai API key (saved, leave empty to keep it)') : t('Wriai API key')}>
             <div className="relative">
               <KeyRound className="absolute left-3 top-2.5 size-4 text-gray-400" />
               <Input type="password" className="pl-9" value={wriaiKey} onChange={(e) => setWriaiKey(e.target.value)} placeholder="wri_live_..." />
@@ -90,22 +91,22 @@ export default function AiSetup({ settings, onSaved, compact }: { settings: Sett
           </Field>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
             <button type="button" className="inline-flex items-center gap-1 font-medium text-gray-900 underline underline-offset-2" onClick={() => invoke('shell:openExternal', WRIAI_KEY_URL)}>
-              Get your API key <ExternalLink className="size-3" />
+              {t('Get your API key')} <ExternalLink className="size-3" />
             </button>
             <span>
-              No account yet?{' '}
+              {t('No account yet?')}{' '}
               <button type="button" className="font-medium text-gray-900 underline underline-offset-2" onClick={() => invoke('shell:openExternal', WRIAI_SIGNUP_URL)}>
-                Create one on wriai.com
+                {t('Create one on wriai.com')}
               </button>{' '}
-              (API access needs an active Wriai plan)
+              {t('(API access needs an active Wriai plan)')}
             </span>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Endpoint"><Input value={endpoint} onChange={(e) => setEndpoint(e.target.value)} placeholder="https://api.openai.com/v1" /></Field>
-          <Field label="Models" hint="Separated by | (first is primary)"><Input value={model} onChange={(e) => setModel(e.target.value)} placeholder="gpt-4.1-mini" /></Field>
-          <Field label={`API key${settings.aiApiKeySet ? ' (configured, leave empty to keep it)' : ''}`} className="col-span-2">
+          <Field label={t('Endpoint')}><Input value={endpoint} onChange={(e) => setEndpoint(e.target.value)} placeholder="https://api.openai.com/v1" /></Field>
+          <Field label={t('Models')} hint={t('Separated by | (first is primary)')}><Input value={model} onChange={(e) => setModel(e.target.value)} placeholder="gpt-4.1-mini" /></Field>
+          <Field label={settings.aiApiKeySet ? t('API key (configured, leave empty to keep it)') : t('API key')} className="col-span-2">
             <div className="relative">
               <KeyRound className="absolute left-3 top-2.5 size-4 text-gray-400" />
               <Input type="password" className="pl-9" value={customKey} onChange={(e) => setCustomKey(e.target.value)} placeholder="sk-..." />
@@ -116,12 +117,12 @@ export default function AiSetup({ settings, onSaved, compact }: { settings: Sett
 
       <div className="flex items-center gap-3">
         <Button variant="primary" loading={busy === 'save' || busy === 'test'} onClick={saveAndTest}>
-          Save and test
+          {t('Save and test')}
         </Button>
         {tested ? (
-          <span className={`whitespace-pre-line text-xs ${tested.ok ? 'text-emerald-700' : 'text-red-600'}`}>{tested.message.replace('All AI gateways failed:\n', 'Failed: ').slice(0, 240)}</span>
+          <span className={`whitespace-pre-line text-xs ${tested.ok ? 'text-emerald-700' : 'text-red-600'}`}>{tested.message.replace('All AI gateways failed:\n', t('Failed: ')).slice(0, 240)}</span>
         ) : (
-          <span className="text-xs text-gray-400">{keySet ? 'A key is saved for this provider.' : 'No key saved for this provider yet.'}</span>
+          <span className="text-xs text-gray-400">{keySet ? t('A key is saved for this provider.') : t('No key saved for this provider yet.')}</span>
         )}
       </div>
     </div>

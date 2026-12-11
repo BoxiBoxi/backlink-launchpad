@@ -1,6 +1,7 @@
 // Visual building blocks for catalog sites: favicon, priority score, type / language / link / alive badges.
 import { useState } from 'react'
 import type { Alive, Lang, LinkType, Site, SiteType } from '@shared/types'
+import { t } from '../i18n'
 
 export const TYPE_OPTIONS = [
   { value: 'directory', label: 'Directory' },
@@ -11,7 +12,10 @@ export const TYPE_OPTIONS = [
   { value: 'qa', label: 'Q&A' }
 ] as const
 
-export const typeLabel = (t: string) => TYPE_OPTIONS.find((o) => o.value === t)?.label ?? t
+export const typeLabel = (type: string) => {
+  const label = TYPE_OPTIONS.find((o) => o.value === type)?.label
+  return label ? t(label) : type
+}
 
 const domainOf = (url: string) => {
   try {
@@ -49,12 +53,12 @@ export const priorityTone = (v: number) =>
 
 /** Priority score 0-100 (our own score, not DA/DR). */
 export function PriorityScore({ value }: { value: number }) {
-  const t = priorityTone(value)
+  const tone = priorityTone(value)
   return (
-    <div className="flex items-center gap-2" title={`Priority ${value}/100: researched score (relevance, cost/effort, link value) blended 70/30 with Ahrefs DR once fetched`}>
-      <span className={`inline-flex h-7 w-9 items-center justify-center rounded-lg text-xs font-bold tabular-nums ring-1 ${t.bg} ${t.text} ${t.ring}`}>{value}</span>
+    <div className="flex items-center gap-2" title={t('Priority {value}/100: researched score (relevance, cost/effort, link value) blended 70/30 with Ahrefs DR once fetched', { value })}>
+      <span className={`inline-flex h-7 w-9 items-center justify-center rounded-lg text-xs font-bold tabular-nums ring-1 ${tone.bg} ${tone.text} ${tone.ring}`}>{value}</span>
       <span className="h-1.5 w-10 overflow-hidden rounded-full bg-gray-100">
-        <span className={`block h-full rounded-full ${t.bar}`} style={{ width: `${value}%` }} />
+        <span className={`block h-full rounded-full ${tone.bar}`} style={{ width: `${value}%` }} />
       </span>
     </div>
   )
@@ -88,7 +92,7 @@ export function LinkTypeBadge({ type }: { type: LinkType | string | null }) {
         : type === 'ugc'
           ? 'bg-blue-50 text-blue-700 ring-blue-200'
           : 'bg-amber-50 text-amber-700 ring-amber-200'
-  return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ${tone}`}>{type}</span>
+  return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ${tone}`}>{type === 'unknown' ? t('unknown') : type}</span>
 }
 
 const ALIVE_STYLE: Record<Alive, { dot: string; text: string; label: string }> = {
@@ -102,14 +106,14 @@ export function AliveBadge({ alive, httpStatus, error, title }: { alive: Alive; 
   const st = ALIVE_STYLE[alive] ?? ALIVE_STYLE.unknown
   const hint =
     alive === 'unreachable'
-      ? `Could not connect from this network (${error || 'network error'}). The site may be blocked by your ISP/firewall; try a VPN. Not necessarily dead.`
+      ? t('Could not connect from this network ({error}). The site may be blocked by your ISP/firewall; try a VPN. Not necessarily dead.', { error: error || t('network error') })
       : alive === 'down'
-        ? `Site looks gone: ${error || 'error'}`
+        ? t('Site looks gone: {error}', { error: error || t('error') })
         : ''
   return (
     <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${st.text}`} title={[hint, title].filter(Boolean).join(' · ')}>
       <span className={`size-2 rounded-full ${st.dot}`} />
-      {st.label}
+      {t(st.label)}
       {httpStatus ? <span className="text-gray-400">{httpStatus}</span> : null}
     </span>
   )
@@ -136,7 +140,7 @@ export function DrValue({ dr, checkedAt }: { dr: number | null; checkedAt?: stri
   if (dr === null) return <span className="text-gray-300">-</span>
   const tone = dr >= 70 ? 'text-gray-900 font-bold' : dr >= 40 ? 'text-gray-700 font-semibold' : 'text-gray-400 font-medium'
   return (
-    <span className={`tabular-nums ${tone}`} title={checkedAt ? `Ahrefs DR, fetched ${new Date(checkedAt).toLocaleDateString()}` : 'DR (entered manually)'}>
+    <span className={`tabular-nums ${tone}`} title={checkedAt ? t('Ahrefs DR, fetched {date}', { date: new Date(checkedAt).toLocaleDateString() }) : t('DR (entered manually)')}>
       {dr}
     </span>
   )

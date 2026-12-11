@@ -22,6 +22,23 @@ export function initDb(dir: string): Db {
   }
   db = drizzle(raw, { schema })
 
+  // Article sources were one per project in settings before the articles table: move them over once.
+  const oldSources = raw.prepare("SELECT key, value FROM settings WHERE key LIKE 'articleSource:%'").all() as { key: string; value: string }[]
+  for (const row of oldSources) {
+    try {
+      const s = JSON.parse(row.value)
+      const projectId = Number(row.key.slice('articleSource:'.length))
+      if (projectId && s.url && raw.prepare('SELECT 1 FROM projects WHERE id = ?').get(projectId)) {
+        raw
+          .prepare('INSERT INTO articles (project_id, url, title, byline, excerpt, markdown, word_count, headings, images, links, mode, fetched_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+          .run(projectId, s.url, s.title ?? '', s.byline ?? '', s.excerpt ?? '', s.markdown ?? '', s.wordCount ?? 0, s.headings ?? 0, s.images ?? 0, s.links ?? 0, s.mode ?? 'auto', s.fetchedAt ?? new Date().toISOString())
+      }
+    } catch {
+      // unreadable: dropped
+    }
+    raw.prepare('DELETE FROM settings WHERE key = ?').run(row.key)
+  }
+
   // Seed / extend the catalog once per CATALOG_VERSION. Sites are matched by hostname, so user edits are kept;
   // a site the user deleted comes back only when the version is bumped.
   const row = raw.prepare("SELECT value FROM settings WHERE key = 'catalogVersion'").get() as { value: string } | undefined
@@ -35,6 +52,12 @@ export function initDb(dir: string): Db {
     for (const s of CATALOG_SEED) {
       const row = existing.get(seedKey(s.url))
       if (row && s.priority !== 50) setPriority.run(s.priority, s.priority, row.id)
+    }
+    // Auto-post channels are added to catalog sites over time: give existing rows theirs (never replacing one the user set).
+    const setPublisher = raw.prepare("UPDATE sites SET publisher = ? WHERE id = ? AND publisher = ''")
+    for (const s of CATALOG_SEED) {
+      const row = existing.get(seedKey(s.url))
+      if (row && s.publisher) setPublisher.run(s.publisher, row.id)
     }
     raw.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('catalogVersion', ?)").run(String(CATALOG_VERSION))
   }
