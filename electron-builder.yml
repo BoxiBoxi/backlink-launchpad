@@ -41,6 +41,11 @@ nsis:
 
 mac:
   category: public.app-category.productivity
+  # Signing and notarization run only when the release workflow has the Apple secrets (Developer ID certificate,
+  # Apple ID with an app-specific password, team id); without them the Mac build stays unsigned as before.
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
   target:
     - target: dmg
       arch: [arm64, x64]
