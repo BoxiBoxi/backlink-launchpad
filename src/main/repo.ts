@@ -1,9 +1,11 @@
 // Data access: maps DB rows <-> shared types.
-import { and, desc, eq, sql, like } from 'drizzle-orm'
+import { and, desc, eq, isNull, sql, like } from 'drizzle-orm'
 import { getDb } from './db'
 import { priorityWithDr } from '@core/ahrefs'
-import { contents, placedLinks, projects, settings, sites, tasks } from './db/schema'
+import { articles, contents, placedLinks, projects, settings, sites, tasks } from './db/schema'
 import type {
+  Article,
+  ArticleStats,
   Content,
   PlacedLink,
   Project,
@@ -128,11 +130,12 @@ export const contentRepo = {
     const r = getDb().select().from(contents).where(eq(contents.id, id)).get()
     return r ? toContent(r) : undefined
   },
-  latestFor: (projectId: number, siteId: number): Content | undefined => {
+  /** Latest post for this site: of this article, or (articleId null) written from the project profile. */
+  latestFor: (projectId: number, siteId: number, articleId: number | null = null): Content | undefined => {
     const r = getDb()
       .select()
       .from(contents)
-      .where(and(eq(contents.projectId, projectId), eq(contents.siteId, siteId)))
+      .where(and(eq(contents.projectId, projectId), eq(contents.siteId, siteId), articleId === null ? isNull(contents.articleId) : eq(contents.articleId, articleId)))
       .orderBy(desc(contents.updatedAt))
       .get()
     return r ? toContent(r) : undefined
@@ -153,7 +156,7 @@ export const contentRepo = {
 
 // ---------- tasks ----------
 type TaskRow = typeof tasks.$inferSelect
-const toTask = (r: TaskRow): Task => ({ ...r, status: r.status as Task['status'] })
+const toTask = (r: TaskRow): Task => ({ ...r, status: r.status as Task['status'], mode: r.mode as Task['mode'] })
 
 export const taskRepo = {
   list: (projectId: number | null): Task[] => {
@@ -164,13 +167,45 @@ export const taskRepo = {
     const r = getDb().select().from(tasks).where(eq(tasks.id, id)).get()
     return r ? toTask(r) : undefined
   },
-  insert: (t: Pick<Task, 'projectId' | 'siteId' | 'contentId'>): Task => toTask(getDb().insert(tasks).values(t).returning().get()),
+  insert: (t: Pick<Task, 'projectId' | 'siteId' | 'contentId'> & Partial<Pick<Task, 'articleId'>>): Task => toTask(getDb().insert(tasks).values(t).returning().get()),
   update: (t: Pick<Task, 'id'> & Partial<Omit<Task, 'id'>>): Task => {
     const { id, ...rest } = t
     getDb().update(tasks).set(rest).where(eq(tasks.id, id)).run()
     return taskRepo.get(id)!
   },
   delete: (id: number) => getDb().delete(tasks).where(eq(tasks.id, id)).run()
+}
+
+// ---------- articles ----------
+type ArticleRow = typeof articles.$inferSelect
+const toArticle = (r: ArticleRow): Article => ({ ...r, mode: r.mode as Article['mode'] })
+
+export const articleRepo = {
+  list: (projectId: number): Article[] =>
+    getDb().select().from(articles).where(eq(articles.projectId, projectId)).orderBy(desc(articles.createdAt)).all().map(toArticle),
+  get: (id: number): Article | undefined => {
+    const r = getDb().select().from(articles).where(eq(articles.id, id)).get()
+    return r ? toArticle(r) : undefined
+  },
+  insert: (a: Omit<Article, 'id' | 'createdAt'>): Article => toArticle(getDb().insert(articles).values(a).returning().get()),
+  update: (a: Pick<Article, 'id'> & Partial<Omit<Article, 'id' | 'projectId' | 'createdAt'>>): Article => {
+    const { id, ...rest } = a
+    getDb().update(articles).set(rest).where(eq(articles.id, id)).run()
+    return articleRepo.get(id)!
+  },
+  delete: (id: number) => getDb().delete(articles).where(eq(articles.id, id)).run(),
+  stats: (projectId: number): ArticleStats[] =>
+    getDb()
+      .select({
+        articleId: articles.id,
+        tasks: sql<number>`(SELECT COUNT(*) FROM tasks t WHERE t.article_id = "articles"."id" AND t.status != 'skipped')`,
+        posted: sql<number>`(SELECT COUNT(*) FROM tasks t WHERE t.article_id = "articles"."id" AND t.status = 'posted')`,
+        live: sql<number>`(SELECT COUNT(*) FROM placed_links l JOIN tasks t ON t.id = l.task_id WHERE t.article_id = "articles"."id" AND l.page_live = 1 AND l.link_found = 1)`,
+        dofollow: sql<number>`(SELECT COUNT(*) FROM placed_links l JOIN tasks t ON t.id = l.task_id WHERE t.article_id = "articles"."id" AND l.page_live = 1 AND l.link_found = 1 AND l.rel = 'dofollow')`
+      })
+      .from(articles)
+      .where(eq(articles.projectId, projectId))
+      .all()
 }
 
 // ---------- placed links ----------

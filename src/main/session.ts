@@ -2,12 +2,15 @@
 // For each task it opens the submit page (pre-filled), then watches the browser tabs. When the user has submitted and
 // the browser lands on the live post URL, the session saves it and opens the next task.
 // The user still reviews, signs in, solves CAPTCHAs and clicks submit: the session never submits anything.
+import { isAutoSite } from './pro'
 import type { SessionStatus } from '@shared/types'
 import { looksLikePostUrl } from '@core/postDetect'
 import { siteRepo, taskRepo } from './repo'
 import { postingContext } from './browser'
 import { markPosted, openTask } from './tasks'
 import { emit } from './events'
+import { contentRepo } from './repo'
+import { generatePost } from './generate'
 
 const POLL_MS = 1500
 const NEXT_DELAY_MS = 2500
@@ -23,6 +26,8 @@ interface State {
   timer: ReturnType<typeof setInterval> | null
   checking: boolean
   message: string
+  write: boolean
+  writing: boolean
 }
 
 const s: State = {
@@ -35,7 +40,9 @@ const s: State = {
   baseline: new Set(),
   timer: null,
   checking: false,
-  message: ''
+  message: '',
+  write: false,
+  writing: false
 }
 
 export function sessionStatus(): SessionStatus {
@@ -49,7 +56,9 @@ export function sessionStatus(): SessionStatus {
     position: s.currentTaskId ? s.queue.indexOf(s.currentTaskId) + 1 : Math.min(s.index + 1, s.queue.length),
     total: s.queue.length,
     posted: s.posted,
-    message: s.message
+    message: s.message,
+    taskIds: [...s.queue],
+    writing: s.writing
   }
 }
 
@@ -76,6 +85,22 @@ async function openCurrent(): Promise<void> {
       continue
     }
     s.currentTaskId = task.id
+    if (s.write && !hasPost(task.id)) {
+      const site = siteRepo.get(task.siteId)
+      s.writing = true
+      s.message = `Writing the post for ${site?.name ?? 'this site'}...`
+      publish()
+      try {
+        const c = await generatePost({ projectId: task.projectId, siteId: task.siteId })
+        taskRepo.update({ id: task.id, contentId: c.id })
+      } catch (err) {
+        // The extension still fills the form from the project profile.
+        console.warn('[session] could not write the post', err)
+      } finally {
+        s.writing = false
+      }
+      if (!s.active || s.currentTaskId !== task.id) return
+    }
     s.message = 'Opening the submit page...'
     publish()
     try {
@@ -138,16 +163,26 @@ function advance() {
   setTimeout(() => void openCurrent(), NEXT_DELAY_MS)
 }
 
-export async function startSession(projectId: number): Promise<SessionStatus> {
+function hasPost(taskId: number): boolean {
+  const t = taskRepo.get(taskId)
+  if (!t) return false
+  const c = (t.contentId ? contentRepo.get(t.contentId) : undefined) ?? contentRepo.latestFor(t.projectId, t.siteId)
+  return !!c?.body.trim()
+}
+
+export async function startSession(projectId: number, taskIds?: number[], write = false): Promise<SessionStatus> {
+  if (s.active) throw new Error('A launch session is already running: stop it first')
   const priority = new Map(siteRepo.list().map((site) => [site.id, site.priority]))
   const queue = taskRepo
     .list(projectId)
-    .filter((t) => t.status === 'queued' || t.status === 'opened')
+    // Sites with an auto-post channel are posted from the Auto-post page, not opened in the browser.
+    .filter((t) => (t.status === 'queued' || t.status === 'opened') && !isAutoSite(siteRepo.get(t.siteId)))
+    .filter((t) => !taskIds || taskIds.includes(t.id))
     .sort((a, b) => (priority.get(b.siteId) ?? 0) - (priority.get(a.siteId) ?? 0))
     .map((t) => t.id)
-  if (!queue.length) throw new Error('No queued tasks for this project. Add sites to the queue first.')
+  if (!queue.length) throw new Error('No launch tasks to do for this project. Pick sites on the Launch page first.')
   stopWatching()
-  Object.assign(s, { active: true, projectId, queue, index: 0, posted: 0, currentTaskId: null, message: '' })
+  Object.assign(s, { active: true, projectId, queue, index: 0, posted: 0, currentTaskId: null, message: '', write, writing: false })
   await openCurrent()
   return sessionStatus()
 }

@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, CheckCircle2, FolderPlus, Globe, Link2, ListCheck
 import type { PageProps } from '../App'
 import { localImage, useQuery } from '../lib'
 import { Button, Card, PageHeader } from '../components/ui'
+import { t, tn } from '../i18n'
 
 function StatCard({ icon, label, value, tone }: { icon: ReactNode; label: string; value: number; tone: string }) {
   return (
@@ -51,9 +52,9 @@ export default function Dashboard({ setProjectId, go, createProject }: PageProps
   return (
     <>
       <PageHeader
-        title="Dashboard"
-        subtitle="Placed, live and dofollow links for every site you promote."
-        actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={createProject}>Add project</Button>}
+        title={t('Dashboard')}
+        subtitle={t('Placed, live and dofollow links for every site you promote.')}
+        actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={createProject}>{t('Add project')}</Button>}
       />
 
       {noProjects ? (
@@ -63,12 +64,12 @@ export default function Dashboard({ setProjectId, go, createProject }: PageProps
               <Rocket className="size-7" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-xl font-semibold text-gray-900">Start your first campaign</h2>
+              <h2 className="text-xl font-semibold text-gray-900">{t('Start your first campaign')}</h2>
               <p className="mt-1 max-w-2xl text-sm text-gray-500">
-                Add the site you want to promote. {sites.data?.length ?? 0} directories, launch sites, blogs and communities are ready in the catalog.
+                {t('Add the site you want to promote. {n} directories, launch sites, blogs and communities are ready in the catalog.', { n: sites.data?.length ?? 0 })}
               </p>
             </div>
-            <Button variant="primary" icon={<Plus className="size-4" />} onClick={createProject}>Add project</Button>
+            <Button variant="primary" icon={<Plus className="size-4" />} onClick={createProject}>{t('Add project')}</Button>
           </div>
           <ol className="grid gap-px bg-gray-100 sm:grid-cols-2 xl:grid-cols-4">
             {STEPS.map((s, i) => (
@@ -77,8 +78,8 @@ export default function Dashboard({ setProjectId, go, createProject }: PageProps
                   <s.icon className="size-4" />
                 </span>
                 <div>
-                  <div className="text-sm font-semibold text-gray-900">{i + 1}. {s.title}</div>
-                  <p className="mt-0.5 text-xs leading-relaxed text-gray-500">{s.text}</p>
+                  <div className="text-sm font-semibold text-gray-900">{i + 1}. {t(s.title)}</div>
+                  <p className="mt-0.5 text-xs leading-relaxed text-gray-500">{t(s.text)}</p>
                 </div>
               </li>
             ))}
@@ -87,15 +88,15 @@ export default function Dashboard({ setProjectId, go, createProject }: PageProps
       ) : (
         <>
           <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-            <StatCard icon={<Link2 className="size-5" />} label="Links placed" value={totals.placed} tone="bg-gray-100 text-gray-700" />
-            <StatCard icon={<CheckCircle2 className="size-5" />} label="Live" value={totals.live} tone="bg-emerald-50 text-emerald-600" />
-            <StatCard icon={<ShieldCheck className="size-5" />} label="Dofollow" value={totals.dofollow} tone="bg-sky-50 text-sky-600" />
-            <StatCard icon={<ListChecks className="size-5" />} label="Tasks to post" value={totals.pending} tone="bg-amber-50 text-amber-600" />
+            <StatCard icon={<Link2 className="size-5" />} label={t('Links placed')} value={totals.placed} tone="bg-gray-100 text-gray-700" />
+            <StatCard icon={<CheckCircle2 className="size-5" />} label={t('Live')} value={totals.live} tone="bg-emerald-50 text-emerald-600" />
+            <StatCard icon={<ShieldCheck className="size-5" />} label={t('Dofollow')} value={totals.dofollow} tone="bg-sky-50 text-sky-600" />
+            <StatCard icon={<ListChecks className="size-5" />} label={t('Tasks to post')} value={totals.pending} tone="bg-amber-50 text-amber-600" />
           </div>
 
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-gray-900">Projects</h2>
-            <span className="text-xs text-gray-400">{projects.data?.length ?? 0} total</span>
+            <h2 className="text-sm font-semibold text-gray-900">{t('Projects')}</h2>
+            <span className="text-xs text-gray-400">{t('{n} total', { n: projects.data?.length ?? 0 })}</span>
           </div>
           <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
             {(projects.data ?? []).map((p) => {
@@ -110,28 +111,28 @@ export default function Dashboard({ setProjectId, go, createProject }: PageProps
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-base font-semibold text-gray-900">{p.name}</div>
-                      <div className="truncate text-sm text-gray-500">{p.domain || 'No domain'}</div>
+                      <div className="truncate text-sm text-gray-500">{p.domain || t('No domain')}</div>
                     </div>
                     <span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium uppercase text-gray-500">{p.language}</span>
                   </div>
                   <div className="grid grid-cols-3 gap-4">
-                    <MiniStat label="Placed" value={s?.placed ?? 0} />
-                    <MiniStat label="Live" value={s?.live ?? 0} tone="text-emerald-600" />
-                    <MiniStat label="Dofollow" value={s?.dofollow ?? 0} tone="text-sky-600" />
+                    <MiniStat label={t('Placed')} value={s?.placed ?? 0} />
+                    <MiniStat label={t('Live')} value={s?.live ?? 0} tone="text-emerald-600" />
+                    <MiniStat label={t('Dofollow')} value={s?.dofollow ?? 0} tone="text-sky-600" />
                   </div>
                   <div className="mt-5">
                     <div className="mb-1.5 flex justify-between text-xs text-gray-500">
-                      <span>Queue progress</span>
-                      <span className="tabular-nums">{s?.postedTasks ?? 0} / {total} posted</span>
+                      <span>{t('Queue progress')}</span>
+                      <span className="tabular-nums">{t('{done} / {total} posted', { done: s?.postedTasks ?? 0, total })}</span>
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
                       <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                   <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
-                    <Button size="sm" variant="ghost" icon={<PenLine className="size-3.5" />} onClick={() => open(p.id, 'queue')}>{s?.drafts ?? 0} drafts</Button>
-                    <Button size="sm" variant="ghost" icon={<Link2 className="size-3.5" />} onClick={() => open(p.id, 'links')}>Links</Button>
-                    <Button size="sm" className="ml-auto" icon={<ArrowRight className="size-3.5" />} onClick={() => open(p.id, 'queue')}>Publish</Button>
+                    <Button size="sm" variant="ghost" icon={<PenLine className="size-3.5" />} onClick={() => open(p.id, 'queue')}>{tn(s?.drafts ?? 0, '{n} draft', '{n} drafts')}</Button>
+                    <Button size="sm" variant="ghost" icon={<Link2 className="size-3.5" />} onClick={() => open(p.id, 'links')}>{t('Links')}</Button>
+                    <Button size="sm" className="ml-auto" icon={<ArrowRight className="size-3.5" />} onClick={() => open(p.id, 'queue')}>{t('Launch')}</Button>
                   </div>
                 </Card>
               )
@@ -142,7 +143,7 @@ export default function Dashboard({ setProjectId, go, createProject }: PageProps
               className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-200 text-sm font-medium text-gray-500 transition hover:border-gray-400 hover:bg-white hover:text-gray-900"
             >
               <span className="flex size-10 items-center justify-center rounded-xl bg-gray-100"><Plus className="size-5" /></span>
-              Add project
+              {t('Add project')}
             </button>
           </div>
         </>

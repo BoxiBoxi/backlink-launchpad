@@ -1,4 +1,5 @@
 import { app, BrowserWindow, net, protocol, shell } from 'electron'
+import { appTitle } from './pro'
 import { extname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { initDb } from './db'
@@ -56,7 +57,8 @@ function createWindow() {
     minHeight: 700,
     show: false,
     backgroundColor: '#F6F8FA',
-    title: 'Backlink Launchpad',
+    // The version in the title bar tells at a glance which build a screenshot comes from.
+    title: `${appTitle()} - v${app.getVersion()}`,
     icon: app.isPackaged ? undefined : join(__dirname, '../../build/icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -67,6 +69,8 @@ function createWindow() {
     }
   })
   mainWindow.on('ready-to-show', () => mainWindow?.show())
+  // Keep that title: the page's own <title> would replace it once loaded.
+  mainWindow.on('page-title-updated', (e) => e.preventDefault())
   // Closing the window hides it to the tray (unless turned off in Settings); Quit in the tray menu exits.
   mainWindow.on('close', (e) => {
     if (quitting || !closeToTrayEnabled()) return

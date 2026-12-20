@@ -1,9 +1,8 @@
 import { BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
 import type { Api, Channel, OpenResult } from '@shared/types'
 import { chat } from '@core/ai'
-import { generateContent } from '@core/contentGen'
 import { contentRepo, linkRepo, projectRepo, settingsRepo, siteRepo, taskRepo } from './repo'
-import { aiGateways, aiProvider, aiTimeoutMs, getBravePath, getSettings, profileDir, saveSettings } from './config'
+import { aiGateways, aiProvider, getBravePath, getSettings, profileDir, saveSettings } from './config'
 import { browserName, closePostingBrowser, currentPostingUrl, isPostingBrowserRunning, openInNormalWindow, openProfileForLogin } from './browser'
 import { markPosted, openTask, openTaskManual, requireBrave, undoPosted } from './tasks'
 import { bridgeStatus, extensionNeedsRestart, markBrowserOpened } from './bridge'
@@ -14,12 +13,12 @@ import { autofillEnabled, canStorePasswords, deleteAccount, getProfile, defaultP
 import { checkForUpdates, installUpdate, updateStatus } from './updater'
 import { nextInSession, onTaskPostedManually, sessionStatus, startSession, stopSession } from './session'
 import { exportContentPdf } from './pdf'
+import { generatePost } from './generate'
+import { isAutoSite, pro, type Handle, type Handler } from './pro'
 import { scanDr } from './drScan'
 import { checkLinks, checkSites } from './checker'
 
-type Handler<C extends Channel> = (...args: Api[C][0]) => Promise<Api[C][1]> | Api[C][1]
-
-function handle<C extends Channel>(channel: C, fn: Handler<C>) {
+const handle: Handle = <C extends Channel>(channel: C, fn: Handler<C>) => {
   ipcMain.handle(channel, async (_e, ...args) => {
     try {
       return { ok: true, data: await fn(...(args as Api[C][0])) }
@@ -61,33 +60,8 @@ export function registerIpc(getWindow: () => BrowserWindow | null) {
 
   // content
   handle('content:list', (projectId) => contentRepo.list(projectId))
-  handle('content:generate', async ({ projectId, siteId, linkUrl, anchor, extra, replaceId }) => {
-    const project = projectRepo.get(projectId)
-    const site = siteRepo.get(siteId)
-    if (!project || !site) throw new Error('Project or site not found')
-    const target = project.targets[0]
-    const url = linkUrl || target?.url || (project.domain ? `https://${project.domain.replace(/^https?:\/\//, '')}` : '')
-    if (!url) throw new Error('Add a target URL to the project first')
-    const anchorText = anchor ?? target?.anchors[Math.floor(Math.random() * Math.max(1, target.anchors.length))] ?? project.name
-    const gen = await generateContent(aiGateways(), { project, site, linkUrl: url, anchor: anchorText || project.name, extra }, aiTimeoutMs())
-    // replaceId: rewrite an existing draft in place (Regenerate in the editor) instead of adding a new one.
-    if (replaceId) {
-      const updated = contentRepo.update({ id: replaceId, title: gen.title, body: gen.body, tags: gen.tags, linkUrl: url, anchor: anchorText || project.name, model: gen.model })
-      return { ...updated, creditsRemaining: gen.credits?.remaining ?? undefined }
-    }
-    const saved = contentRepo.insert({
-      projectId,
-      siteId,
-      title: gen.title,
-      body: gen.body,
-      tags: gen.tags,
-      linkUrl: url,
-      anchor: anchorText || project.name,
-      model: gen.model,
-      status: 'draft'
-    })
-    return { ...saved, creditsRemaining: gen.credits?.remaining ?? undefined }
-  })
+  handle('content:generate', (args) => generatePost(args))
+
   handle('content:save', (c) => contentRepo.update(c))
   handle('content:delete', (id) => void contentRepo.delete(id))
   handle('content:exportPdf', async ({ contentId, bodyHtml, includeImages }) => {
@@ -101,19 +75,22 @@ export function registerIpc(getWindow: () => BrowserWindow | null) {
   // tasks
   handle('tasks:list', (projectId) => taskRepo.list(projectId))
   handle('tasks:create', ({ projectId, siteIds }) => {
-    const existing = taskRepo.list(projectId)
+    // Launch (semi-auto) tasks: one per site, written from the project profile.
+    const existing = taskRepo.list(projectId).filter((t) => t.articleId === null)
     return siteIds
       .filter((sid) => !existing.some((t) => t.siteId === sid && t.status !== 'skipped'))
       .map((siteId) => taskRepo.insert({ projectId, siteId, contentId: contentRepo.latestFor(projectId, siteId)?.id ?? null }))
   })
   handle('tasks:update', (t) => taskRepo.update(t))
   handle('tasks:delete', (id) => void taskRepo.delete(id))
-  handle('tasks:clear', ({ projectId, statuses }) => {
+  handle('tasks:clear', ({ projectId, statuses, auto }) => {
     const st = sessionStatus()
     if (st.active && st.projectId === projectId && statuses.some((s) => s === 'queued' || s === 'opened')) {
       throw new Error('Stop the posting session before clearing tasks that are still to do.')
     }
-    const doomed = taskRepo.list(projectId).filter((t) => statuses.includes(t.status))
+    const doomed = taskRepo
+      .list(projectId)
+      .filter((t) => statuses.includes(t.status) && (auto === undefined || isAutoSite(siteRepo.get(t.siteId)) === auto))
     for (const t of doomed) taskRepo.delete(t.id) // placed_links.task_id is ON DELETE SET NULL: links are kept
     return doomed.length
   })
@@ -129,9 +106,11 @@ export function registerIpc(getWindow: () => BrowserWindow | null) {
     return res
   })
   handle('tasks:undoPosted', ({ taskId, linkId }) => undoPosted(taskId, linkId))
+  // Pro: articles, auto-post and channel accounts (absent in the Community edition)
+  pro()?.registerIpc(handle, getWindow)
 
   // posting session
-  handle('session:start', (projectId) => startSession(projectId))
+  handle('session:start', ({ projectId, taskIds, write }) => startSession(projectId, taskIds, write))
   handle('session:next', () => nextInSession())
   handle('session:stop', () => stopSession())
   handle('session:status', () => sessionStatus())

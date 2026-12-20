@@ -1,6 +1,7 @@
 // System tray: closing the window hides the app to the tray (Windows/Linux notification area, macOS menu bar),
 // so the link monitor keeps running. "Quit" in the tray menu really exits.
 import { app, Menu, nativeImage, Tray, type BrowserWindow } from 'electron'
+import { appTitle } from './pro'
 import { join } from 'node:path'
 import { settingsRepo } from './repo'
 
@@ -30,11 +31,11 @@ export function showWindow(win: BrowserWindow | null) {
 export function createTray(opts: { getWindow: () => BrowserWindow | null; onCheckUpdates: () => void }) {
   if (tray) return tray
   tray = new Tray(trayIcon())
-  tray.setToolTip('Backlink Launchpad')
+  tray.setToolTip(appTitle())
   const open = () => showWindow(opts.getWindow())
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Open Backlink Launchpad', click: open },
+      { label: `Open ${appTitle()}`, click: open },
       { label: 'Check for updates', click: opts.onCheckUpdates },
       { type: 'separator' },
       { label: 'Quit', click: () => app.quit() }

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Api, Channel } from '@shared/types'
+import { t } from './i18n'
 
 export function invoke<C extends Channel>(channel: C, ...args: Api[C][0]): Promise<Api[C][1]> {
   return window.api.invoke(channel, ...args)
@@ -149,6 +150,6 @@ export function useIncremental<T>(items: T[], resetKey = '', step = 60) {
     return () => io.disconnect()
   }, [node, more, step])
   const visible = more > 0 ? items.slice(0, limit) : items
-  const sentinel = more > 0 ? <div ref={setNode} className="py-4 text-center text-xs text-gray-400">Loading {more} more…</div> : null
+  const sentinel = more > 0 ? <div ref={setNode} className="py-4 text-center text-xs text-gray-400">{t('Loading {n} more…', { n: more })}</div> : null
   return { visible, sentinel }
 }

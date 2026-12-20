@@ -27,7 +27,8 @@ export const sites = sqliteTable('sites', {
   alive: text('alive').notNull().default('unknown'),
   httpStatus: integer('http_status'),
   checkError: text('check_error').notNull().default(''),
-  lastCheckedAt: text('last_checked_at')
+  lastCheckedAt: text('last_checked_at'),
+  publisher: text('publisher').notNull().default('')
 })
 
 export const projects = sqliteTable('projects', {
@@ -45,10 +46,28 @@ export const projects = sqliteTable('projects', {
   createdAt: text('created_at').notNull().default(now)
 })
 
+export const articles = sqliteTable('articles', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  url: text('url').notNull(),
+  title: text('title').notNull().default(''),
+  byline: text('byline').notNull().default(''),
+  excerpt: text('excerpt').notNull().default(''),
+  markdown: text('markdown').notNull().default(''),
+  wordCount: integer('word_count').notNull().default(0),
+  headings: integer('headings').notNull().default(0),
+  images: integer('images').notNull().default(0),
+  links: integer('links').notNull().default(0),
+  mode: text('mode').notNull().default('auto'),
+  fetchedAt: text('fetched_at').notNull().default(now),
+  createdAt: text('created_at').notNull().default(now)
+})
+
 export const contents = sqliteTable('contents', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
   siteId: integer('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+  articleId: integer('article_id').references(() => articles.id, { onDelete: 'cascade' }),
   title: text('title').notNull().default(''),
   body: text('body').notNull().default(''),
   tags: text('tags').notNull().default('[]'),
@@ -56,6 +75,8 @@ export const contents = sqliteTable('contents', {
   anchor: text('anchor').notNull().default(''),
   model: text('model').notNull().default(''),
   status: text('status').notNull().default('draft'),
+  mode: text('mode').notNull().default(''),
+  overlap: integer('overlap'),
   createdAt: text('created_at').notNull().default(now),
   updatedAt: text('updated_at').notNull().default(now)
 })
@@ -64,8 +85,10 @@ export const tasks = sqliteTable('tasks', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
   siteId: integer('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+  articleId: integer('article_id').references(() => articles.id, { onDelete: 'cascade' }),
   contentId: integer('content_id').references(() => contents.id, { onDelete: 'set null' }),
   status: text('status').notNull().default('queued'),
+  mode: text('mode').notNull().default(''),
   postUrl: text('post_url').notNull().default(''),
   notes: text('notes').notNull().default(''),
   createdAt: text('created_at').notNull().default(now),
@@ -145,7 +168,16 @@ export const MIGRATIONS: string[] = [
     last_checked_at TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   )`,
-  `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS articles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    url TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', byline TEXT NOT NULL DEFAULT '', excerpt TEXT NOT NULL DEFAULT '',
+    markdown TEXT NOT NULL DEFAULT '', word_count INTEGER NOT NULL DEFAULT 0, headings INTEGER NOT NULL DEFAULT 0,
+    images INTEGER NOT NULL DEFAULT 0, links INTEGER NOT NULL DEFAULT 0, mode TEXT NOT NULL DEFAULT 'auto',
+    fetched_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`
 ]
 
 /** Columns added after the first release: [table, column, definition]. Added with ALTER TABLE when missing. */
@@ -155,5 +187,11 @@ export const ADDED_COLUMNS: [string, string, string][] = [
   ['sites', 'dr_checked_at', 'TEXT'],
   ['sites', 'check_error', "TEXT NOT NULL DEFAULT ''"],
   ['sites', 'priority_base', 'INTEGER'],
-  ['sites', 'priority_manual', 'INTEGER NOT NULL DEFAULT 0']
+  ['sites', 'priority_manual', 'INTEGER NOT NULL DEFAULT 0'],
+  ['sites', 'publisher', "TEXT NOT NULL DEFAULT ''"],
+  ['contents', 'mode', "TEXT NOT NULL DEFAULT ''"],
+  ['contents', 'overlap', 'INTEGER'],
+  ['tasks', 'mode', "TEXT NOT NULL DEFAULT ''"],
+  ['tasks', 'article_id', 'INTEGER REFERENCES articles(id) ON DELETE CASCADE'],
+  ['contents', 'article_id', 'INTEGER REFERENCES articles(id) ON DELETE CASCADE']
 ]

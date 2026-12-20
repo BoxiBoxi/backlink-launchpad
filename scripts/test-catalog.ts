@@ -25,6 +25,8 @@ const seen = new Map<string, string>()
   if (s.priority !== undefined && !(Number.isInteger(s.priority) && s.priority >= 0 && s.priority <= 100)) errors.push(`${at}: priority must be an integer 0-100`)
   // Ahrefs DR license: no bulk redistribution of DR values, so the catalog never ships them (fetched per user in the app).
   if ('dr' in (s as object)) errors.push(`${at}: remove "dr" (DR is fetched in the app, it must not be published in the catalog)`)
+  // Channel ids are checked by the Pro tests (scripts/pro), which know the channels.
+  if (s.publisher !== undefined && typeof s.publisher !== 'string') errors.push(`${at}: publisher must be a string`)
   const key = seedKey(s.url)
   if (seen.has(key)) errors.push(`${at}: duplicate of ${seen.get(key)} (${key})`)
   seen.set(key, s.name)

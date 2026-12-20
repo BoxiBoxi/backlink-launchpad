@@ -4,11 +4,12 @@ import type { PlacedLink } from '@shared/types'
 import type { PageProps } from '../App'
 import { fmtDate, invoke, useAction, useQuery, useToast } from '../lib'
 import { Badge, Button, Card, Dropdown, Empty, Field, Input, Modal, PageHeader, Stat } from '../components/ui'
+import { t, tn } from '../i18n'
 
 function RelBadge({ link }: { link: PlacedLink }) {
-  if (link.lastCheckedAt === null) return <Badge>not checked</Badge>
-  if (!link.pageLive) return <Badge tone="red">page down</Badge>
-  if (!link.linkFound) return <Badge tone="red">link missing</Badge>
+  if (link.lastCheckedAt === null) return <Badge>{t('not checked')}</Badge>
+  if (!link.pageLive) return <Badge tone="red">{t('page down')}</Badge>
+  if (!link.linkFound) return <Badge tone="red">{t('link missing')}</Badge>
   return <Badge tone={link.rel === 'dofollow' ? 'green' : 'amber'}>{link.rel}</Badge>
 }
 
@@ -31,7 +32,7 @@ export default function Links({ projectId }: PageProps) {
   const check = async (ids: number[] | null) => {
     const r = await run(ids?.length === 1 ? `check-${ids[0]}` : 'check-all', () => invoke('links:check', ids))
     if (r) {
-      toast('ok', `Checked ${r.length} link(s): ${r.filter((l) => l.pageLive && l.linkFound).length} live`)
+      toast('ok', tn(r.length, 'Checked {n} link: {live} live', 'Checked {n} links: {live} live', { live: r.filter((l) => l.pageLive && l.linkFound).length }))
       links.reload()
       sites.reload()
     }
@@ -40,12 +41,12 @@ export default function Links({ projectId }: PageProps) {
   return (
     <>
       <PageHeader
-        title="Link monitor"
-        subtitle="Checks each placed link: page live, link present, rel attribute and anchor text. Runs automatically on the interval set in Settings."
+        title={t('Link monitor')}
+        subtitle={t('Checks each placed link: page live, link present, rel attribute and anchor text. Runs automatically on the interval set in Settings.')}
         actions={
           <>
-            <Dropdown className="w-44" value={scope} onChange={setScope} options={[{ value: 'project', label: project ? project.name : 'Active project' }, { value: 'all', label: 'All projects' }]} />
-            <Button icon={<RefreshCw className="size-4" />} loading={busy === 'check-all'} disabled={!list.length} onClick={() => check(list.map((l) => l.id))}>Check all</Button>
+            <Dropdown className="w-44" value={scope} onChange={setScope} options={[{ value: 'project', label: project ? project.name : t('Active project') }, { value: 'all', label: t('All projects') }]} />
+            <Button icon={<RefreshCw className="size-4" />} loading={busy === 'check-all'} disabled={!list.length} onClick={() => check(list.map((l) => l.id))}>{t('Check all')}</Button>
             <Button
               variant="primary"
               icon={<Plus className="size-4" />}
@@ -55,27 +56,27 @@ export default function Links({ projectId }: PageProps) {
                 setAdding(true)
               }}
             >
-              Add link
+              {t('Add link')}
             </Button>
           </>
         }
       />
       <div className="mb-6 grid grid-cols-3 gap-4">
-        <Card className="p-5"><Stat label="Placed" value={list.length} /></Card>
-        <Card className="p-5"><Stat label="Live" value={live.length} /></Card>
-        <Card className="p-5"><Stat label="Dofollow" value={live.filter((l) => l.rel === 'dofollow').length} /></Card>
+        <Card className="p-5"><Stat label={t('Placed')} value={list.length} /></Card>
+        <Card className="p-5"><Stat label={t('Live')} value={live.length} /></Card>
+        <Card className="p-5"><Stat label={t('Dofollow')} value={live.filter((l) => l.rel === 'dofollow').length} /></Card>
       </div>
       <Card className="overflow-x-auto">
         {!list.length ? (
-          <Empty icon={<Link2 className="size-6" />} title="No links tracked yet" text='Links are added when you mark a task as posted, or add one manually.' />
+          <Empty icon={<Link2 className="size-6" />} title={t('No links tracked yet')} text={t('Links are added when you mark a task as posted, or add one manually.')} />
         ) : (
           <table className="w-full text-sm">
             <thead className="border-b border-gray-100 bg-gray-50/60 text-left text-xs uppercase tracking-wide text-gray-500">
               <tr>
-                <th className="px-4 py-3 font-medium">Page</th>
-                <th className="px-3 py-3 font-medium">Target / anchor</th>
-                <th className="px-3 py-3 font-medium">Status</th>
-                <th className="px-3 py-3 font-medium">Checked</th>
+                <th className="px-4 py-3 font-medium">{t('Page')}</th>
+                <th className="px-3 py-3 font-medium">{t('Target / anchor')}</th>
+                <th className="px-3 py-3 font-medium">{t('Status')}</th>
+                <th className="px-3 py-3 font-medium">{t('Checked')}</th>
                 <th className="px-3 py-3" />
               </tr>
             </thead>
@@ -90,7 +91,7 @@ export default function Links({ projectId }: PageProps) {
                   <td className="max-w-xs px-3 py-3">
                     <div className="truncate text-gray-700" title={l.targetUrl}>{l.targetUrl}</div>
                     <div className="truncate text-xs text-gray-400">
-                      {l.anchorFound ? `"${l.anchorFound}"` : l.expectedAnchor ? `expected "${l.expectedAnchor}"` : ''}
+                      {l.anchorFound ? `"${l.anchorFound}"` : l.expectedAnchor ? t('expected "{anchor}"', { anchor: l.expectedAnchor }) : ''}
                       {l.relRaw ? ` · rel="${l.relRaw}"` : ''}
                     </div>
                   </td>
@@ -103,9 +104,9 @@ export default function Links({ projectId }: PageProps) {
                   <td className="px-3 py-3 text-gray-500">{fmtDate(l.lastCheckedAt)}</td>
                   <td className="px-3 py-3">
                     <div className="flex justify-end gap-1">
-                      <Button size="sm" variant="ghost" icon={<RefreshCw className="size-3.5" />} loading={busy === `check-${l.id}`} onClick={() => check([l.id])} />
-                      <Button size="sm" variant="ghost" icon={<ExternalLink className="size-3.5" />} onClick={() => invoke('shell:openExternal', l.pageUrl)} />
-                      <Button size="sm" variant="ghost" icon={<Trash2 className="size-3.5" />} onClick={async () => { if (confirm('Stop tracking this link?')) { await run('del', () => invoke('links:delete', l.id)); links.reload() } }} />
+                      <Button size="sm" variant="ghost" icon={<RefreshCw className="size-3.5" />} title={t('Check now')} loading={busy === `check-${l.id}`} onClick={() => check([l.id])} />
+                      <Button size="sm" variant="ghost" icon={<ExternalLink className="size-3.5" />} title={t('Open page')} onClick={() => invoke('shell:openExternal', l.pageUrl)} />
+                      <Button size="sm" variant="ghost" icon={<Trash2 className="size-3.5" />} title={t('Stop tracking')} onClick={async () => { if (confirm(t('Stop tracking this link?'))) { await run('del', () => invoke('links:delete', l.id)); links.reload() } }} />
                     </div>
                   </td>
                 </tr>
@@ -118,10 +119,10 @@ export default function Links({ projectId }: PageProps) {
       <Modal
         open={adding}
         onClose={() => setAdding(false)}
-        title="Track a placed link"
+        title={t('Track a placed link')}
         footer={
           <>
-            <Button onClick={() => setAdding(false)}>Cancel</Button>
+            <Button onClick={() => setAdding(false)}>{t('Cancel')}</Button>
             <Button
               variant="primary"
               loading={busy === 'add'}
@@ -135,17 +136,17 @@ export default function Links({ projectId }: PageProps) {
                 }
               }}
             >
-              Add and check
+              {t('Add and check')}
             </Button>
           </>
         }
       >
         <div className="grid gap-4">
-          <Field label="Page URL (where the link was placed)"><Input value={form.pageUrl} onChange={(e) => setForm({ ...form, pageUrl: e.target.value })} placeholder="https://" /></Field>
-          <Field label="Target URL (your site)"><Input value={form.targetUrl} onChange={(e) => setForm({ ...form, targetUrl: e.target.value })} placeholder="https://" /></Field>
-          <Field label="Expected anchor (optional)"><Input value={form.expectedAnchor} onChange={(e) => setForm({ ...form, expectedAnchor: e.target.value })} /></Field>
-          <Field label="Catalog site (optional)">
-            <Dropdown searchable value={form.siteId} onChange={(v) => setForm({ ...form, siteId: v })} placeholder="None" options={(sites.data ?? []).map((s) => ({ value: s.id, label: s.name }))} />
+          <Field label={t('Page URL (where the link was placed)')}><Input value={form.pageUrl} onChange={(e) => setForm({ ...form, pageUrl: e.target.value })} placeholder="https://" /></Field>
+          <Field label={t('Target URL (your site)')}><Input value={form.targetUrl} onChange={(e) => setForm({ ...form, targetUrl: e.target.value })} placeholder="https://" /></Field>
+          <Field label={t('Expected anchor (optional)')}><Input value={form.expectedAnchor} onChange={(e) => setForm({ ...form, expectedAnchor: e.target.value })} /></Field>
+          <Field label={t('Catalog site (optional)')}>
+            <Dropdown searchable value={form.siteId} onChange={(v) => setForm({ ...form, siteId: v })} placeholder={t('None')} options={(sites.data ?? []).map((s) => ({ value: s.id, label: s.name }))} />
           </Field>
         </div>
       </Modal>
